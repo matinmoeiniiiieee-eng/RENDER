@@ -26,7 +26,15 @@ COPY requirements.txt .
 RUN pip install --no-index --find-links=/wheels -r requirements.txt \
  && rm -rf /wheels
 
-COPY main.py deplexo_main.py ./
+COPY main.py deplexo_main.py entrypoint.sh ./
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates curl \
+ && curl -fsSL -o /usr/local/bin/cloudflared \
+      https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 \
+ && chmod +x /usr/local/bin/cloudflared entrypoint.sh \
+ && apt-get purge -y curl \
+ && apt-get autoremove -y \
+ && rm -rf /var/lib/apt/lists/*
 COPY static ./static
 
 # Unprivileged user. /data is created and owned by it so a fresh named volume
@@ -41,4 +49,4 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD ["python", "-c", "import os, urllib.request; urllib.request.urlopen('http://127.0.0.1:%s/health' % os.environ.get('PORT', '8000'), timeout=4)"]
 
 # Exec form so the server receives SIGTERM and flushes state on shutdown.
-CMD ["python", "deplexo_main.py"]
+CMD ["./entrypoint.sh"]
