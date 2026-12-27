@@ -26,12 +26,14 @@ COPY requirements.txt .
 RUN pip install --no-index --find-links=/wheels -r requirements.txt \
  && rm -rf /wheels
 
-COPY main.py deplexo_main.py entrypoint.sh ./
+COPY main.py deplexo_main.py entrypoint.sh front.py ./
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates curl \
- && curl -fsSL -o /usr/local/bin/cloudflared \
-      https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 \
- && chmod +x /usr/local/bin/cloudflared entrypoint.sh \
+ && curl -fsSL -o /tmp/xray.zip \
+      https://github.com/XTLS/Xray-core/releases/latest/download/Xray-linux-64.zip \
+ && python -c "import zipfile; zipfile.ZipFile('/tmp/xray.zip').extract('xray','/usr/local/bin')" \
+ && rm /tmp/xray.zip \
+ && chmod +x /usr/local/bin/xray entrypoint.sh \
  && apt-get purge -y curl \
  && apt-get autoremove -y \
  && rm -rf /var/lib/apt/lists/*
