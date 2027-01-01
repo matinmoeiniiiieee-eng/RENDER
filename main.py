@@ -521,7 +521,7 @@ async def prune_state_task():
 
 def ensure_default_link():
     if not LINKS:
-        uid = str(uuid_lib.uuid4())
+        uid = str(uuid_lib.uuid5(uuid_lib.NAMESPACE_URL, CONFIG.secret_key + ":ren-default-link"))
         LINKS[uid] = normalize_link(uid, {"label": "Default"})
         mark_dirty()
 
@@ -541,7 +541,7 @@ def _clean_host(raw: str) -> str:
     return host.strip().rstrip(".")
 
 def get_domain() -> str:
-    raw = os.environ.get("RENDER_EXTERNAL_URL") or os.environ.get("RAILWAY_PUBLIC_DOMAIN") or "localhost"
+    _envf = os.path.join(BASE_DIR, ".env"); _dotenv = dict((k.strip(), v.strip().strip(chr(34)).strip(chr(39))) for k, v in (l.split("=", 1) for l in open(_envf, encoding="utf-8") if "=" in l and not l.strip().startswith("#"))) if os.path.exists(_envf) else {}; raw = os.environ.get("RENDER_EXTERNAL_URL") or os.environ.get("RAILWAY_PUBLIC_DOMAIN") or _dotenv.get("RENDER_EXTERNAL_URL") or _dotenv.get("RAILWAY_PUBLIC_DOMAIN") or "localhost"
     return _clean_host(raw) or "localhost"
 
 def generate_vless_link(uuid: str, remark: str = "REN", address: str = None,
@@ -1269,7 +1269,7 @@ async def create_link(request: Request, _=Depends(require_auth)):
     limit_bytes = 0 if limit_value <= 0 else parse_size_to_bytes(limit_value, limit_unit)
     max_conn = body_int(body, "max_connections")
     expiry = compute_expiry(body_float(body, "expiry_days"))
-    uid = str(uuid_lib.uuid4())
+    uid = str(uuid_lib.uuid5(uuid_lib.NAMESPACE_URL, CONFIG.secret_key + ":ren-default-link"))
 
     LINKS[uid] = normalize_link(uid, {
         "label": label, "limit_bytes": limit_bytes, "max_connections": max_conn,
