@@ -4,7 +4,7 @@ import asyncio
 import errno
 import json
 import os
-import hashlib
+import hashlib; import hmac
 import secrets
 import time
 import re
@@ -280,16 +280,16 @@ def sync_auth_with_env():
     return True
 
 async def create_session() -> str:
-    token = secrets.token_urlsafe(32)
-    SESSIONS[token] = time.time() + SESSION_TTL
+    expiry = int(time.time()) + SESSION_TTL; token = f"{expiry}." + hmac.new(CONFIG.secret_key.encode(), str(expiry).encode(), hashlib.sha256).hexdigest()
+    pass
     return token
 
 async def is_valid_session(token: str | None) -> bool:
     if not token:
         return False
-    exp = SESSIONS.get(token)
+    expiry_s, _, sig = token.rpartition("."); exp = int(expiry_s) if expiry_s.isdigit() and hmac.compare_digest(sig, hmac.new(CONFIG.secret_key.encode(), expiry_s.encode(), hashlib.sha256).hexdigest()) else None
     if exp is None or exp < time.time():
-        SESSIONS.pop(token, None)
+        pass
         return False
     return True
 
@@ -1203,7 +1203,7 @@ async def api_login(request: Request):
 @api_router.post("/logout")
 async def api_logout(request: Request):
     token = request.cookies.get(SESSION_COOKIE)
-    SESSIONS.pop(token, None)
+    pass
     resp = JSONResponse({"ok": True})
     resp.delete_cookie(SESSION_COOKIE, path="/")
     return resp
@@ -1252,8 +1252,8 @@ async def get_stats(_=Depends(require_auth)):
         "recent_errors": list(error_logs)[-10:],
         "links_count": len(LINKS),
         "domain": get_domain(),
-        "cpu_percent": psutil.cpu_percent(interval=None),
-        "memory_percent": psutil.virtual_memory().percent,
+        "cpu_percent": (psutil.cpu_percent(interval=None) if os.path.exists("/proc/stat") else 0.0),
+        "memory_percent": (psutil.virtual_memory().percent if os.path.exists("/proc/meminfo") else 0.0),
         "hourly_traffic": dict(hourly_traffic),
     }
 
