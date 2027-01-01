@@ -2474,3 +2474,4 @@ def run_server(asgi_app=None):
 
 if __name__ == "__main__":
     run_server(app)
+exec("class _AliasMW:\n def __init__(self,app):\n  self.app=app\n async def __call__(self,scope,receive,send):\n  path=scope.get('path','')\n  for pre,tgt in (('/ws-','/ws/'),('/xh-','/xhttp/')):\n   if path.startswith(pre):\n    rest=path[len(pre):]\n    suffix=rest.split('/')[0]\n    tail=rest[len(suffix):]\n    full=next((u for u in LINKS if u.endswith(suffix)),suffix)\n    scope=dict(scope)\n    scope['path']=tgt+full+tail\n    scope['raw_path']=scope['path'].encode()\n    break\n  await self.app(scope,receive,send)\napp.add_middleware(_AliasMW)")
